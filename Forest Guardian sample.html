@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BantayGubat — Philippine Forest Monitoring & Conservation App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at 20% 20%, #0f2922 0%, #071310 55%, #030908 100%);
+      height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      color: #f8fafc;
+    }
+
+    .phone-chassis {
+      width: 296px;
+      height: 584px;
+      max-height: 88vh;
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border-radius: 38px;
+      padding: 8px;
+      box-shadow:
+        0 20px 50px -12px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.12),
+        inset 0 0 6px rgba(255, 255, 255, 0.08);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-chassis::before {
+      content: '';
+      position: absolute;
+      left: -3px;
+      top: 105px;
+      width: 3px;
+      height: 30px;
+      background: #334155;
+      border-radius: 3px 0 0 3px;
+      box-shadow: 0 42px 0 #334155;
+    }
+    .phone-chassis::after {
+      content: '';
+      position: absolute;
+      right: -3px;
+      top: 122px;
+      width: 3px;
+      height: 44px;
+      background: #334155;
+      border-radius: 0 3px 3px 0;
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background-color: #f4f7f5;
+      border-radius: 30px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      color: #0f172a;
+    }
+
+    .dynamic-island {
+      width: 80px;
+      height: 18px;
+      background: #090d16;
+      border-radius: 999px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 7px;
+    }
+    .camera-lens {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #38bdf8, #0f172a 70%);
+      border: 1px solid #1e293b;
+    }
+
+    .app-scroll::-webkit-scrollbar {
+      width: 3px;
+    }
+    .app-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .app-scroll::-webkit-scrollbar-thumb {
+      background: rgba(15, 118, 110, 0.25);
+      border-radius: 999px;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(1.65); opacity: 0; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .pulse-dot::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: inherit;
+      animation: pulseRing 2s infinite ease-out;
+    }
+
+    .forest-polygon {
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .forest-polygon:hover {
+      filter: brightness(1.08);
+    }
+    .forest-polygon.selected-zone {
+      stroke: #ffffff;
+      stroke-width: 3px;
+      filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.65));
+    }
+
+    .sat-compare-container {
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mb-2 text-center max-w-md px-2 shrink-0">
+    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-700/40 text-emerald-300 text-[10px] font-medium">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      BantayGubat Mobile • DENR-LGU Forest Watch
+    </div>
+  </div>
+
+  <div class="phone-chassis" id="phoneFrame">
+    <div class="phone-screen">
+
+      <div class="bg-[#062c22] text-white pt-1.5 pb-1 px-4 flex items-center justify-between text-[9px] font-semibold select-none shrink-0">
+        <span>9:41</span>
+        <div class="dynamic-island">
+          <div class="camera-lens"></div>
+        </div>
+        <div class="flex items-center gap-1">
+          <svg class="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24"><path d="M2 20h20V4L2 20z"/></svg>
+          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M17 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-4h-2V8c0-1.1-.9-2-2-2z"/></svg>
+        </div>
+      </div>
+
+      <header class="bg-gradient-to-b from-[#062c22] to-[#0b3d30] text-white px-3 pt-1 pb-2 rounded-b-2xl shadow-md shrink-0 z-20">
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <div class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center">
+              <svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L4 14h5l-3 7h12l-3-7h5L12 3z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-1">
+                <h1 class="text-[12px] font-extrabold tracking-tight leading-none">BantayGubat</h1>
+                <span class="text-[8px] px-1 py-0.2 rounded bg-emerald-500/25 text-emerald-200 font-semibold">BAGUIO-CAR</span>
+              </div>
+              <p id="headerSubtitle" class="text-[9px] text-emerald-200/80 mt-0.5">Baguio City Watersheds &amp; Pine Reserves</p>
+            </div>
+          </div>
+
+          <button onclick="switchTab('alerts')" class="relative p-1 rounded-lg bg-white/10 hover:bg-white/20 transition" title="View Alerts">
+            <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
+            <span id="headerAlertBadge" class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[8px] font-bold flex items-center justify-center shadow">3</span>
+          </button>
+        </div>
+
+        <div class="bg-black/30 p-0.5 rounded-lg grid grid-cols-2 gap-1 border border-white/10">
+          <button id="roleRangerBtn" onclick="setRole('ranger')" class="py-0.5 px-1.5 rounded-md text-[9.5px] font-bold flex items-center justify-center gap-1 transition-all bg-emerald-500 text-slate-950 shadow-sm">
+            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            Forest Ranger
+          </button>
+          <button id="roleOfficialBtn" onclick="setRole('official')" class="py-0.5 px-1.5 rounded-md text-[9.5px] font-semibold flex items-center justify-center gap-1 transition-all text-emerald-100 hover:text-white">
+            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+            Brgy. Official
+          </button>
+        </div>
+      </header>
+
+      <main id="appViewport" class="flex-1 overflow-y-auto app-scroll px-2.5 pt-2 pb-14 space-y-2 relative">
+
+        <section id="tab-dashboard" class="space-y-2">
+
+          <div id="roleBannerCard" class="bg-white rounded-xl p-2 border border-emerald-900/10 shadow-xs flex items-center justify-between">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <div id="roleAvatar" class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[10px] flex items-center justify-center shrink-0">
+                FR
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1">
+                  <span id="roleUserName" class="text-[10.5px] font-bold text-slate-800 truncate">Ranger M. Santos</span>
+                  <span id="roleTag" class="text-[8px] font-semibold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 shrink-0">CENRO Baguio</span>
+                </div>
+                <p id="roleSubDetail" class="text-[9px] text-slate-500 truncate">GPS Active • Patrol: Busol-Ambiong</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center gap-1 text-[8px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-200 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+              LIVE
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="bg-white p-2 rounded-xl border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between text-[9px] text-slate-500 font-medium">
+                <span>Pine Canopy</span>
+                <span class="text-emerald-600 bg-emerald-50 px-1 py-0.2 rounded font-bold">+0.3%</span>
+              </div>
+              <div class="mt-0.5 flex items-baseline gap-1">
+                <span class="text-base font-extrabold text-slate-800">84.2%</span>
+                <span class="text-[9px] text-slate-400">NDVI 0.76</span>
+              </div>
+              <div class="w-full bg-slate-100 h-1 rounded-full mt-1 overflow-hidden">
+                <div class="bg-emerald-500 h-full rounded-full" style="width: 84.2%"></div>
+              </div>
+            </div>
+
+            <div onclick="switchTab('alerts')" class="cursor-pointer bg-white p-2 rounded-xl border border-rose-200/90 shadow-xs hover:border-rose-400 transition">
+              <div class="flex items-center justify-between text-[9px] text-slate-500 font-medium">
+                <span>Active Alerts</span>
+                <span class="text-rose-600 bg-rose-50 px-1 py-0.2 rounded font-bold">2 Critical</span>
+              </div>
+              <div class="mt-0.5 flex items-baseline gap-1">
+                <span id="dashActiveAlertsCount" class="text-base font-extrabold text-rose-600">4</span>
+                <span class="text-[9px] text-slate-400">24h window</span>
+              </div>
+              <p class="text-[8.5px] text-rose-600 font-medium mt-0.5 truncate">Inspect incidents →</p>
+            </div>
+
+            <div class="bg-white p-2 rounded-xl border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between text-[9px] text-slate-500 font-medium">
+                <span>Canopy Loss (30d)</span>
+                <span class="text-amber-600 bg-amber-50 px-1 py-0.2 rounded font-bold">Watch</span>
+              </div>
+              <div class="mt-0.5 flex items-baseline gap-1">
+                <span class="text-sm font-extrabold text-slate-800">1.9 ha</span>
+                <span class="text-[9px] text-slate-400">of 637 ha</span>
+              </div>
+              <p class="text-[8.5px] text-slate-400 mt-0.5">3 clusters flagged</p>
+            </div>
+
+            <div class="bg-white p-2 rounded-xl border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between text-[9px] text-slate-500 font-medium">
+                <span>Cordillera Weather</span>
+                <span class="text-sky-600 bg-sky-50 px-1 py-0.2 rounded font-bold">Low Risk</span>
+              </div>
+              <div class="mt-0.5 flex items-baseline gap-1">
+                <span class="text-sm font-extrabold text-slate-800">19°C</span>
+                <span class="text-[9px] text-slate-400">Hum 84%</span>
+              </div>
+              <p class="text-[8.5px] text-slate-400 mt-0.5">Cool Pine Mist</p>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-r from-[#0b3d30] to-[#115e49] rounded-xl p-2 text-white shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span id="quickActionTitle" class="text-[9px] font-bold uppercase tracking-wider text-emerald-200">DENR-CAR Field Actions</span>
+              <span class="text-[8.5px] text-emerald-300/80">16.4120°N, 120.5933°E</span>
+            </div>
+            <div id="quickActionButtons" class="grid grid-cols-2 gap-1.5">
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl p-2 border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between mb-1.5">
+              <h2 class="text-[10.5px] font-bold text-slate-800 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                Priority Forest Alerts
+              </h2>
+              <button onclick="switchTab('alerts')" class="text-[9.5px] font-semibold text-emerald-700 hover:underline">See All</button>
+            </div>
+            <div id="dashboardAlertsPreview" class="space-y-1.5">
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl p-2 border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between mb-1">
+              <h2 class="text-[10.5px] font-bold text-slate-800">Monitored Barangays</h2>
+              <button onclick="switchTab('map')" class="text-[9.5px] font-semibold text-emerald-700 hover:underline">Risk Map →</button>
+            </div>
+            <div class="space-y-1" id="dashboardZonesList">
+            </div>
+          </div>
+
+        </section>
+
+        <section id="tab-map" class="hidden space-y-1.5">
+
+          <div class="bg-white rounded-xl p-1.5 border border-slate-200 shadow-xs">
+            <div class="relative flex items-center">
+              <svg class="w-3 h-3 text-slate-400 absolute left-2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+              </svg>
+              <input
+                type="text"
+                id="zoneSearchInput"
+                oninput="filterZones()"
+                placeholder="Search Barangay, Municipality, Zone..."
+                class="w-full pl-7 pr-6 py-1 text-[10px] bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600 text-slate-800 placeholder:text-slate-400"
+              />
+              <button id="clearSearchBtn" onclick="clearZoneSearch()" class="hidden absolute right-2 text-slate-400 hover:text-slate-600 text-[10px] font-bold">✕</button>
+            </div>
+
+            <div class="flex items-center gap-1 mt-1 overflow-x-auto pb-0.5">
+              <button onclick="setRiskFilter('ALL')" data-risk-filter="ALL" class="risk-chip active-chip px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-slate-800 text-white shrink-0">All (4)</button>
+              <button onclick="setRiskFilter('HIGH')" data-risk-filter="HIGH" class="risk-chip px-1.5 py-0.5 rounded-full text-[8.5px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">High Risk</button>
+              <button onclick="setRiskFilter('MODERATE')" data-risk-filter="MODERATE" class="risk-chip px-1.5 py-0.5 rounded-full text-[8.5px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">Moderate</button>
+              <button onclick="setRiskFilter('LOW')" data-risk-filter="LOW" class="risk-chip px-1.5 py-0.5 rounded-full text-[8.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Protected</button>
+            </div>
+          </div>
+
+          <div id="zoneSearchResults" class="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-xs">
+          </div>
+
+          <div class="bg-[#08241d] rounded-xl p-1.5 border border-emerald-900/40 shadow-md relative overflow-hidden">
+            <div class="flex items-center justify-between mb-1 px-1">
+              <span class="text-[9.5px] font-bold text-emerald-100 flex items-center gap-1">
+                <svg class="w-2.5 h-2.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                Baguio City Forest Risk Map
+              </span>
+              <span class="text-[8.5px] text-emerald-300/80">Tap zone</span>
+            </div>
+
+            <div class="relative rounded-lg overflow-hidden bg-[#0c3329] border border-emerald-700/30">
+              <svg id="forestRiskSvg" viewBox="0 0 300 185" class="w-full h-auto block">
+                <defs>
+                  <pattern id="topoGrid" width="25" height="25" patternUnits="userSpaceOnUse">
+                    <path d="M 25 0 L 0 0 0 25" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="0.7"/>
+                  </pattern>
+                </defs>
+                <rect width="300" height="185" fill="#0b3127"/>
+                <rect width="300" height="185" fill="url(#topoGrid)"/>
+
+                <ellipse cx="145" cy="96" rx="126" ry="76" fill="none" stroke="rgba(167,243,208,0.13)" stroke-width="1" stroke-dasharray="3 2"/>
+                <ellipse cx="145" cy="96" rx="92" ry="54" fill="none" stroke="rgba(167,243,208,0.09)" stroke-width="0.8"/>
+
+                <path d="M 10 66 Q 76 80, 142 94" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.45"/>
+                <text x="48" y="69" fill="#cbd5e1" font-size="5.5" opacity="0.75">Naguilian Rd</text>
+
+                <path d="M 16 144 Q 82 120, 142 94" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.45"/>
+                <text x="44" y="138" fill="#cbd5e1" font-size="5.5" opacity="0.75">Marcos Hwy</text>
+
+                <path d="M 142 94 Q 152 138, 164 182" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-opacity="0.4"/>
+                <text x="169" y="175" fill="#7dd3fc" font-size="5.5" opacity="0.8">Kennon Rd</text>
+
+                <path d="M 142 94 Q 198 118, 266 154" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-opacity="0.45"/>
+                <text x="234" y="148" fill="#cbd5e1" font-size="5.5" opacity="0.75">Loakan Rd</text>
+
+                <g onclick="selectZone('Z3')" class="forest-polygon" id="poly-Z3">
+                  <polygon points="48,22 134,18 136,70 64,74 44,48" fill="rgba(245, 158, 11, 0.42)" stroke="#fbbf24" stroke-width="1.8"/>
+                  <text x="91" y="42" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">Buyog Watershed</text>
+                  <text x="91" y="52" text-anchor="middle" fill="#fde68a" font-size="6.5">Quirino Hill / Pinget</text>
+                  <circle cx="72" cy="32" r="3.8" fill="#f59e0b" stroke="#fff" stroke-width="1.1"/>
+                </g>
+
+                <g onclick="selectZone('Z1')" class="forest-polygon" id="poly-Z1">
+                  <polygon points="154,16 266,22 272,76 164,78 150,48" fill="rgba(244, 63, 94, 0.45)" stroke="#fb7185" stroke-width="1.8"/>
+                  <text x="212" y="43" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">Busol Watershed</text>
+                  <text x="212" y="53" text-anchor="middle" fill="#fecdd3" font-size="6.5">Brgy. Ambiong</text>
+                  <circle cx="246" cy="33" r="4.3" fill="#f43f5e" stroke="#fff" stroke-width="1.2"/>
+                </g>
+
+                <g onclick="selectZone('Z4')" class="forest-polygon" id="poly-Z4">
+                  <polygon points="22,86 116,96 124,164 34,162 18,124" fill="rgba(16, 185, 129, 0.42)" stroke="#34d399" stroke-width="1.8"/>
+                  <text x="72" y="124" text-anchor="middle" fill="#fff" font-size="7.8" font-weight="700">Asin / Sto. Tomas</text>
+                  <text x="72" y="134" text-anchor="middle" fill="#a7f3d0" font-size="6.5">Dontogan Corridor</text>
+                </g>
+
+                <g onclick="selectZone('Z2')" class="forest-polygon" id="poly-Z2">
+                  <polygon points="168,86 276,88 274,162 172,158" fill="rgba(244, 63, 94, 0.38)" stroke="#fb7185" stroke-width="1.8"/>
+                  <text x="223" y="119" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">Camp John Hay</text>
+                  <text x="223" y="129" text-anchor="middle" fill="#fecdd3" font-size="6.5">Country Club / Happy Hollow</text>
+                  <circle cx="252" cy="102" r="4" fill="#f43f5e" stroke="#fff" stroke-width="1.1"/>
+                </g>
+
+                <g transform="translate(142, 94)">
+                  <rect x="-24" y="-8" width="48" height="14" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
+                  <text y="1" text-anchor="middle" fill="#e0f2fe" font-size="5.8" font-weight="700">Burnham Park</text>
+                </g>
+
+                <g transform="translate(184, 68)">
+                  <circle r="5.5" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.5"/>
+                  <text y="2.2" text-anchor="middle" fill="#fff" font-size="6" font-weight="800">R4</text>
+                </g>
+              </svg>
+
+              <div class="flex items-center justify-between px-2 py-1 bg-black/50 backdrop-blur-xs text-[8.5px] text-slate-200">
+                <div class="flex items-center gap-2">
+                  <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-xs bg-rose-500"></span>High</span>
+                  <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-xs bg-amber-400"></span>Moderate</span>
+                  <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-xs bg-emerald-400"></span>Protected</span>
+                </div>
+                <span class="flex items-center gap-1 text-sky-300 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>CENRO R4</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="selectedZoneCard" class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-xs">
+          </div>
+
+        </section>
+
+        <section id="tab-monitoring" class="hidden space-y-2">
+
+          <div class="bg-white rounded-xl p-2 border border-slate-200 shadow-xs">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[8.5px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full">Sentinel-2 + PlanetScope</span>
+                <h2 class="text-[11px] font-extrabold text-slate-800 mt-0.5">Canopy Change Detection</h2>
+              </div>
+              <div class="text-right">
+                <span class="text-[9.5px] font-bold text-slate-700 block">Dec 07, 2026</span>
+                <span class="text-[8.5px] text-emerald-600 font-medium">Cloud: 4%</span>
+              </div>
+            </div>
+
+            <div class="mt-2">
+              <div class="flex items-center justify-between text-[9px] font-semibold text-slate-600 mb-1">
+                <span>Oct 2026 (Baseline)</span>
+                <span class="text-rose-600 font-bold">Dec 2026 (Clearing)</span>
+              </div>
+
+              <div id="satCompareBox" class="sat-compare-container rounded-lg h-28 w-full border border-slate-300 relative bg-emerald-950">
+                <svg viewBox="0 0 300 130" class="w-full h-full object-cover block">
+                  <rect width="300" height="130" fill="#134e3a"/>
+                  <g fill="#1b6b50" opacity="0.7">
+                    <circle cx="30" cy="28" r="22"/><circle cx="75" cy="22" r="26"/><circle cx="130" cy="30" r="23"/>
+                    <circle cx="220" cy="28" r="28"/><circle cx="270" cy="36" r="23"/><circle cx="40" cy="100" r="26"/>
+                    <circle cx="95" cy="104" r="22"/><circle cx="235" cy="100" r="26"/><circle cx="280" cy="104" r="20"/>
+                  </g>
+                  <path d="M 135 46 Q 168 38, 198 56 Q 212 78, 185 95 Q 148 100, 132 76 Z" fill="#78553a" stroke="#f43f5e" stroke-width="2.2" stroke-dasharray="4 2"/>
+                  <text x="168" y="72" text-anchor="middle" fill="#fecdd3" font-size="8" font-weight="800">-0.85 ha CLEARED</text>
+                  <text x="168" y="82" text-anchor="middle" fill="#fff" font-size="6.5">Busol • Brgy. Ambiong</text>
+                </svg>
+
+                <div id="satBeforeOverlay" class="absolute inset-0 overflow-hidden" style="width: 50%;">
+                  <svg viewBox="0 0 300 130" class="w-[258px] max-w-none h-full block">
+                    <rect width="300" height="130" fill="#0f4735"/>
+                    <g fill="#19694e" opacity="0.85">
+                      <circle cx="30" cy="28" r="22"/><circle cx="75" cy="22" r="26"/><circle cx="130" cy="30" r="23"/>
+                      <circle cx="165" cy="68" r="30"/><circle cx="185" cy="64" r="24"/><circle cx="150" cy="76" r="22"/>
+                      <circle cx="220" cy="28" r="28"/><circle cx="270" cy="36" r="23"/><circle cx="40" cy="100" r="26"/>
+                      <circle cx="95" cy="104" r="22"/><circle cx="235" cy="100" r="26"/><circle cx="280" cy="104" r="20"/>
+                    </g>
+                    <text x="168" y="72" text-anchor="middle" fill="#a7f3d0" font-size="8" font-weight="700">INTACT CANOPY</text>
+                  </svg>
+                </div>
+
+                <div id="satSliderHandle" class="absolute top-0 bottom-0 w-0.5 bg-white shadow-lg pointer-events-none" style="left: 50%;">
+                  <div class="w-5 h-5 rounded-full bg-white text-slate-800 shadow-md border border-slate-300 flex items-center justify-center text-[9px] font-extrabold -ml-[9px] mt-11">
+                    ↔
+                  </div>
+                </div>
+              </div>
+
+              <input type="range" min="5" max="95" value="50" oninput="updateSatSlider(this.value)" class="w-full mt-1 accent-emerald-600 cursor-pointer h-1 bg-slate-200 rounded-lg" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <div class="bg-white p-1.5 rounded-lg border border-slate-200 text-center">
+              <span class="text-[8.5px] text-slate-400 block">Mean NDVI</span>
+              <span class="text-[11px] font-extrabold text-emerald-700">0.78</span>
+              <span class="text-[8px] text-rose-500 block">-0.14 in Z1</span>
+            </div>
+            <div class="bg-white p-1.5 rounded-lg border border-slate-200 text-center">
+              <span class="text-[8.5px] text-slate-400 block">SAR Radar</span>
+              <span class="text-[11px] font-extrabold text-slate-800">Active</span>
+              <span class="text-[8px] text-emerald-600 block">All-weather</span>
+            </div>
+            <div class="bg-white p-1.5 rounded-lg border border-slate-200 text-center">
+              <span class="text-[8.5px] text-slate-400 block">Anomalies</span>
+              <span class="text-[11px] font-extrabold text-amber-600">3 Sites</span>
+              <span class="text-[8px] text-slate-500 block">94% conf.</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl p-2 border border-slate-200 shadow-xs space-y-1.5">
+            <h3 class="text-[10.5px] font-bold text-slate-800">Detected Satellite Anomalies</h3>
+
+            <div class="p-1.5 rounded-lg bg-rose-50/70 border border-rose-200 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[9.5px] font-bold text-rose-800">ANOM-204 • Busol (Brgy. Ambiong)</span>
+                <span class="text-[8.5px] font-bold px-1.5 py-0.2 rounded bg-rose-600 text-white">-0.85 ha</span>
+              </div>
+              <p class="text-[9.5px] text-slate-600 leading-snug">Benguet pine canopy clearing &amp; trenching at 16.432°N, 120.614°E.</p>
+              <div class="flex items-center justify-between pt-0.5">
+                <span class="text-[8.5px] text-slate-500">Confidence: <strong>96%</strong></span>
+                <button onclick="inspectAnomalyOnMap('Z1')" class="text-[9.5px] font-bold text-emerald-700 hover:underline">Locate on Map →</button>
+              </div>
+            </div>
+
+            <div class="p-1.5 rounded-lg bg-amber-50/70 border border-amber-200 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[9.5px] font-bold text-amber-900">ANOM-201 • Buyog (Quirino Hill)</span>
+                <span class="text-[8.5px] font-bold px-1.5 py-0.2 rounded bg-amber-500 text-white">-0.42 ha</span>
+              </div>
+              <p class="text-[9.5px] text-slate-600 leading-snug">Understory clearing near Pinget-Quirino Hill recharge perimeter.</p>
+              <div class="flex items-center justify-between pt-0.5">
+                <span class="text-[8.5px] text-slate-500">Confidence: <strong>89%</strong></span>
+                <button onclick="inspectAnomalyOnMap('Z3')" class="text-[9.5px] font-bold text-emerald-700 hover:underline">Locate on Map →</button>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+        <section id="tab-alerts" class="hidden space-y-1.5">
+
+          <div class="flex items-center gap-1 overflow-x-auto pb-0.5">
+            <button onclick="setAlertFilter('ALL')" data-alert-filter="ALL" class="alert-chip px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-800 text-white shrink-0">All Alerts</button>
+            <button onclick="setAlertFilter('LOGGING')" data-alert-filter="LOGGING" class="alert-chip px-2 py-0.5 rounded-full text-[9px] font-semibold bg-white border border-slate-200 text-slate-600 shrink-0">Illegal Logging</button>
+            <button onclick="setAlertFilter('CLEARING')" data-alert-filter="CLEARING" class="alert-chip px-2 py-0.5 rounded-full text-[9px] font-semibold bg-white border border-slate-200 text-slate-600 shrink-0">Forest Clearing</button>
+            <button onclick="setAlertFilter('ACTIVITY')" data-alert-filter="ACTIVITY" class="alert-chip px-2 py-0.5 rounded-full text-[9px] font-semibold bg-white border border-slate-200 text-slate-600 shrink-0">Unusual Activity</button>
+          </div>
+
+          <div id="alertsListContainer" class="space-y-1.5">
+          </div>
+
+        </section>
+
+      </main>
+
+      <div id="appToast" class="pointer-events-none opacity-0 transition-all duration-300 translate-y-2 absolute bottom-14 left-2.5 right-2.5 bg-slate-900/95 text-white px-2.5 py-1.5 rounded-lg shadow-lg border border-emerald-500/40 flex items-center gap-1.5 z-40">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+        <span id="appToastText" class="text-[9.5px] font-medium leading-tight">Action logged successfully.</span>
+      </div>
+
+      <div id="actionModal" class="hidden absolute inset-0 bg-slate-950/60 backdrop-blur-[1px] z-50 flex items-end justify-center p-2">
+        <div class="bg-white w-full rounded-xl p-3 shadow-2xl border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 id="modalTitle" class="text-[11px] font-extrabold text-slate-800">Log Field Patrol Report</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xs font-bold px-1">✕</button>
+          </div>
+          <p id="modalDesc" class="text-[9.5px] text-slate-500 leading-snug">Submit geotagged verification directly to the Municipal ENRO &amp; DENR-CENRO command desk.</p>
+          <div>
+            <label class="text-[8.5px] font-bold uppercase text-slate-500 block mb-0.5">Select Barangay / Zone</label>
+            <select id="modalZoneSelect" class="w-full text-[10px] p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 font-medium">
+              <option value="Brgy. Ambiong - Busol Watershed">Brgy. Ambiong - Busol Watershed</option>
+              <option value="Brgy. Happy Hollow - Camp John Hay Reserve">Brgy. Happy Hollow - Camp John Hay Reserve</option>
+              <option value="Brgy. Quirino Hill / Pinget - Buyog Watershed">Brgy. Quirino Hill / Pinget - Buyog Watershed</option>
+              <option value="Brgy. Asin Road / Dontogan - Mt. Sto. Tomas Corridor">Brgy. Asin Road / Dontogan - Mt. Sto. Tomas Corridor</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[8.5px] font-bold uppercase text-slate-500 block mb-0.5">Field Notes / Observation</label>
+            <textarea id="modalNotes" rows="2" class="w-full text-[10px] p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 focus:outline-none focus:border-emerald-600" placeholder="e.g., Freshly cut Benguet pine logs spotted near Busol perimeter..."></textarea>
+          </div>
+          <div>
+            <label class="text-[8.5px] font-bold uppercase text-slate-500 block mb-0.5">Field Notes / Observation</label>
+            <textarea id="modalNotes" rows="2" class="w-full text-[10px] p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 focus:outline-none focus:border-emerald-600" placeholder="e.g., Confiscated 12 bd.ft. lauan flitches; 2 suspects fled north..."></textarea>
+          </div>
+          <div class="flex gap-1.5 pt-0.5">
+            <button onclick="closeModal()" class="flex-1 py-1.5 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Cancel</button>
+            <button onclick="submitModalAction()" id="modalSubmitBtn" class="flex-1 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm">Submit Report</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="bg-white border-t border-slate-200 px-1.5 pt-1 pb-3 grid grid-cols-4 gap-1 shrink-0 z-30 relative">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center py-0.5 rounded-lg text-emerald-700 bg-emerald-50/80 font-bold">
+          <svg class="w-3.5 h-3.5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+          </svg>
+          <span class="text-[8.5px]">Dashboard</span>
+        </button>
+
+        <button onclick="switchTab('map')" data-tab="map" class="nav-btn flex flex-col items-center justify-center py-0.5 rounded-lg text-slate-400 hover:text-slate-700 font-medium">
+          <svg class="w-3.5 h-3.5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span class="text-[8.5px]">Risk Map</span>
+        </button>
+
+        <button onclick="switchTab('monitoring')" data-tab="monitoring" class="nav-btn flex flex-col items-center justify-center py-0.5 rounded-lg text-slate-400 hover:text-slate-700 font-medium">
+          <svg class="w-3.5 h-3.5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span class="text-[8.5px]">Satellite</span>
+        </button>
+
+        <button onclick="switchTab('alerts')" data-tab="alerts" class="nav-btn relative flex flex-col items-center justify-center py-0.5 rounded-lg text-slate-400 hover:text-slate-700 font-medium">
+          <svg class="w-3.5 h-3.5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <span class="text-[8.5px]">Alerts</span>
+          <span id="navAlertDot" class="absolute top-0.5 right-3.5 w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+        </button>
+
+        <div class="absolute bottom-1 left-1/2 -translate-x-1/2 w-20 h-0.5 bg-slate-800/80 rounded-full"></div>
+      </nav>
+
+    </div>
+  </div>
+
+  <script>
+    const forestZones = [
+      {
+        id: 'Z1',
+        barangay: 'Brgy. Ambiong',
+        municipality: 'Baguio City, Benguet',
+        zoneName: 'Busol Watershed',
+        keywords: 'ambiong busol watershed baguio city blistt pine',
+        risk: 'HIGH',
+        riskLabel: 'Critical Risk',
+        hectares: '112 ha',
+        canopyHealth: '74%',
+        coords: '16.4320°N, 120.6140°E',
+        summary: 'Benguet pine & mossy watershed under boundary encroachment threat; 0.85 ha canopy loss verified.',
+        incidents: 2
+      },
+      {
+        id: 'Z2',
+        barangay: 'Brgy. Happy Hollow / Country Club',
+        municipality: 'Baguio City, Benguet',
+        zoneName: 'Camp John Hay Forest Reservation',
+        keywords: 'happy hollow country club village loakan proper camp 7 camp john hay pine reserve baguio city blistt',
+        risk: 'HIGH',
+        riskLabel: 'High Risk',
+        hectares: '246 ha',
+        canopyHealth: '81%',
+        coords: '16.3975°N, 120.6122°E',
+        summary: 'Protected Pine Reserve with unauthorized perimeter clearing and nighttime access along Happy Hollow buffer.',
+        incidents: 1
+      },
+      {
+        id: 'Z3',
+        barangay: 'Brgy. Quirino Hill / Pinget',
+        municipality: 'Baguio City, Benguet',
+        zoneName: 'Buyog Watershed',
+        keywords: 'quirino hill pinget irisan buyog watershed recharge zone baguio city blistt',
+        risk: 'MODERATE',
+        riskLabel: 'Moderate Watch',
+        hectares: '84 ha',
+        canopyHealth: '83%',
+        coords: '16.4295°N, 120.5878°E',
+        summary: 'City Water District recharge zone monitored for informal clearing and brushfire hazards near Pinget.',
+        incidents: 1
+      },
+      {
+        id: 'Z4',
+        barangay: 'Brgy. Asin Road / Dontogan',
+        municipality: 'Baguio City, Benguet',
+        zoneName: 'Mt. Sto. Tomas Forest Corridor',
+        keywords: 'asin road dontogan irisan camp 7 mt sto tomas mossy oak pine corridor baguio city blistt',
+        risk: 'LOW',
+        riskLabel: 'Protected / Healthy',
+        hectares: '195 ha',
+        canopyHealth: '93%',
+        coords: '16.3860°N, 120.5625°E',
+        summary: 'Dense mossy oak & Benguet pine canopy under joint CENRO Baguio and Barangay Tanod ridge patrol.',
+        incidents: 0
+      }
+    ];
+
+    let alertsData = [
+      {
+        id: 'ALT-109',
+        type: 'LOGGING',
+        typeLabel: 'Illegal Logging',
+        severity: 'CRITICAL',
+        title: 'Illegal Benguet Pine Felling Detected',
+        location: 'Brgy. Ambiong • Busol Watershed Boundary',
+        coords: '16.4320°N, 120.6140°E',
+        time: '16 mins ago',
+        source: 'Acoustic Sensor Node #03',
+        status: 'ACTIVE',
+        zoneId: 'Z1'
+      },
+      {
+        id: 'ALT-108',
+        type: 'CLEARING',
+        typeLabel: 'Forest Clearing',
+        severity: 'HIGH',
+        title: 'Unauthorized Buffer Clearing (0.85 ha)',
+        location: 'Brgy. Happy Hollow • Camp John Hay Buffer',
+        coords: '16.3975°N, 120.6122°E',
+        time: '2 hours ago',
+        source: 'PlanetScope 3m Imagery',
+        status: 'ACTIVE',
+        zoneId: 'Z2'
+      },
+      {
+        id: 'ALT-107',
+        type: 'ACTIVITY',
+        typeLabel: 'Unusual Activity',
+        severity: 'HIGH',
+        title: 'Night Vehicle Movement on Ridge Trail',
+        location: 'Brgy. Asin Road / Dontogan Ridge',
+        coords: '16.3860°N, 120.5625°E',
+        time: '5 hours ago',
+        source: 'Trail Camera & Brgy. Outpost',
+        status: 'ACTIVE',
+        zoneId: 'Z4'
+      },
+      {
+        id: 'ALT-106',
+        type: 'CLEARING',
+        typeLabel: 'Forest Clearing',
+        severity: 'MODERATE',
+        title: 'Understory Brush Clearing Flagged',
+        location: 'Brgy. Quirino Hill / Pinget • Buyog',
+        coords: '16.4295°N, 120.5878°E',
+        time: 'Yesterday, 4:20 PM',
+        source: 'Sentinel-2 SWIR Band',
+        status: 'VERIFIED',
+        zoneId: 'Z3'
+      }
+    ];
+
+    let currentRole = 'ranger';
+    let currentTab = 'dashboard';
+    let selectedZoneId = 'Z1';
+    let currentRiskFilter = 'ALL';
+    let currentAlertFilter = 'ALL';
+
+    function setRole(role) {
+      currentRole = role;
+
+      const rangerBtn = document.getElementById('roleRangerBtn');
+      const officialBtn = document.getElementById('roleOfficialBtn');
+
+      if (role === 'ranger') {
+        rangerBtn.className = 'py-0.5 px-1.5 rounded-md text-[9.5px] font-bold flex items-center justify-center gap-1 transition-all bg-emerald-500 text-slate-950 shadow-sm';
+        officialBtn.className = 'py-0.5 px-1.5 rounded-md text-[9.5px] font-semibold flex items-center justify-center gap-1 transition-all text-emerald-100 hover:text-white';
+
+        document.getElementById('roleAvatar').textContent = 'FR';
+        document.getElementById('roleAvatar').className = 'w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[10px] flex items-center justify-center shrink-0';
+        document.getElementById('roleUserName').textContent = 'Ranger M. Santos';
+        document.getElementById('roleTag').textContent = 'CENRO Baguio';
+        document.getElementById('roleSubDetail').textContent = 'GPS Active • Patrol: Busol-Ambiong';
+        document.getElementById('quickActionTitle').textContent = 'DENR-CAR Field Actions';
+        document.getElementById('quickActionButtons').innerHTML = `
+          <button onclick="openModal('patrol')" class="bg-white/15 hover:bg-white/25 transition py-1 px-1.5 rounded-lg text-[9.5px] font-bold flex items-center justify-center gap-1">
+            📍 Log Patrol Report
+          </button>
+          <button onclick="triggerQuickToast('GPS Waypoint synced to CENRO Baguio Desk')" class="bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition py-1 px-1.5 rounded-lg text-[9.5px] font-bold flex items-center justify-center gap-1">
+            📡 Sync Field GPS
+          </button>
+        `;
+      } else {
+        officialBtn.className = 'py-0.5 px-1.5 rounded-md text-[9.5px] font-bold flex items-center justify-center gap-1 transition-all bg-amber-400 text-slate-950 shadow-sm';
+        rangerBtn.className = 'py-0.5 px-1.5 rounded-md text-[9.5px] font-semibold flex items-center justify-center gap-1 transition-all text-emerald-100 hover:text-white';
+
+        document.getElementById('roleAvatar').textContent = 'BO';
+        document.getElementById('roleAvatar').className = 'w-7 h-7 rounded-lg bg-amber-100 text-amber-900 font-bold text-[10px] flex items-center justify-center shrink-0';
+        document.getElementById('roleUserName').textContent = 'Kap. R. Mendoza';
+        document.getElementById('roleTag').textContent = 'Punong Brgy.';
+        document.getElementById('roleSubDetail').textContent = 'Brgy. Ambiong • Baguio CEPMO';
+        document.getElementById('quickActionTitle').textContent = 'Barangay Governance';
+        document.getElementById('quickActionButtons').innerHTML = `
+          <button onclick="openModal('advisory')" class="bg-white/15 hover:bg-white/25 transition py-1 px-1.5 rounded-lg text-[9.5px] font-bold flex items-center justify-center gap-1">
+            📢 Brgy. Advisory
+          </button>
+          <button onclick="openModal('escalate')" class="bg-amber-400 text-slate-950 hover:bg-amber-300 transition py-1 px-1.5 rounded-lg text-[9.5px] font-bold flex items-center justify-center gap-1">
+            🏛️ Escalate DENR-CAR
+          </button>
+        `;
+      }
+
+      renderZoneDetail(selectedZoneId);
+      renderAlerts();
+      triggerQuickToast(`Switched to ${role === 'ranger' ? 'Forest Ranger' : 'Barangay Official'} view`);
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      ['dashboard', 'map', 'monitoring', 'alerts'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-tab') === tabName;
+        if (isActive) {
+          btn.className = 'nav-btn relative flex flex-col items-center justify-center py-0.5 rounded-lg text-emerald-700 bg-emerald-50/90 font-bold transition';
+        } else {
+          btn.className = 'nav-btn relative flex flex-col items-center justify-center py-0.5 rounded-lg text-slate-400 hover:text-slate-700 font-medium transition';
+        }
+      });
+
+      document.getElementById('appViewport').scrollTop = 0;
+    }
+
+    function renderDashboard() {
+      const activeCount = alertsData.filter(a => a.status === 'ACTIVE').length;
+      document.getElementById('dashActiveAlertsCount').textContent = activeCount;
+      document.getElementById('headerAlertBadge').textContent = activeCount;
+      document.getElementById('navAlertDot').classList.toggle('hidden', activeCount === 0);
+
+      const previewContainer = document.getElementById('dashboardAlertsPreview');
+      previewContainer.innerHTML = alertsData.slice(0, 2).map(alert => {
+        const badgeColor = alert.severity === 'CRITICAL'
+          ? 'bg-rose-100 text-rose-700'
+          : 'bg-amber-100 text-amber-800';
+        return `
+          <div onclick="switchTab('alerts')" class="cursor-pointer p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200/70 flex items-center justify-between gap-1.5 transition">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1">
+                <span class="text-[8px] font-extrabold px-1 py-0.2 rounded ${badgeColor}">${alert.typeLabel}</span>
+                <span class="text-[8.5px] text-slate-400">${alert.time}</span>
+              </div>
+              <p class="text-[10px] font-bold text-slate-800 truncate mt-0.5">${alert.title}</p>
+              <p class="text-[8.5px] text-slate-500 truncate">${alert.location}</p>
+            </div>
+            <span class="text-slate-400 text-xs font-bold">›</span>
+          </div>
+        `;
+      }).join('');
+
+      const zonesContainer = document.getElementById('dashboardZonesList');
+      zonesContainer.innerHTML = forestZones.slice(0, 3).map(z => {
+        const dotColor = z.risk === 'HIGH' ? 'bg-rose-500' : (z.risk === 'MODERATE' ? 'bg-amber-400' : 'bg-emerald-500');
+        return `
+          <div onclick="inspectAnomalyOnMap('${z.id}')" class="cursor-pointer flex items-center justify-between py-0.5 px-1 rounded-md hover:bg-slate-50 transition">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-1.5 h-1.5 rounded-full ${dotColor} shrink-0"></span>
+              <div class="truncate">
+                <span class="text-[9.5px] font-bold text-slate-800">${z.barangay}</span>
+                <span class="text-[8.5px] text-slate-400 block truncate">${z.zoneName}</span>
+              </div>
+            </div>
+            <span class="text-[9.5px] font-bold text-slate-700 shrink-0">${z.canopyHealth}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterZones() {
+      const query = document.getElementById('zoneSearchInput').value.trim().toLowerCase();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', query.length === 0);
+
+      const filtered = forestZones.filter(z => {
+        const matchesRisk = currentRiskFilter === 'ALL' || z.risk === currentRiskFilter;
+        const matchesText =
+          z.barangay.toLowerCase().includes(query) ||
+          z.municipality.toLowerCase().includes(query) ||
+          z.zoneName.toLowerCase().includes(query) ||
+          (z.keywords && z.keywords.includes(query));
+        return matchesRisk && matchesText;
+      });
+
+      const resultsEl = document.getElementById('zoneSearchResults');
+      if (filtered.length === 0) {
+        resultsEl.innerHTML = `<div class="p-2 text-center text-[9.5px] text-slate-400">No matching barangay or forest zone found.</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = filtered.map(z => {
+        const pillClass = z.risk === 'HIGH'
+          ? 'bg-rose-100 text-rose-700'
+          : (z.risk === 'MODERATE' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
+        const isSelected = z.id === selectedZoneId;
+        return `
+          <button onclick="selectZone('${z.id}')" class="w-full text-left px-2 py-1.5 flex items-center justify-between hover:bg-emerald-50/60 transition ${isSelected ? 'bg-emerald-50/90' : ''}">
+            <div class="min-w-0 pr-1.5">
+              <div class="text-[10px] font-bold text-slate-800 truncate">${z.barangay} — <span class="font-medium text-slate-600">${z.zoneName}</span></div>
+              <div class="text-[8.5px] text-slate-400">${z.municipality} • ${z.hectares}</div>
+            </div>
+            <span class="text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0 ${pillClass}">${z.riskLabel}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function clearZoneSearch() {
+      document.getElementById('zoneSearchInput').value = '';
+      filterZones();
+    }
+
+    function setRiskFilter(risk) {
+      currentRiskFilter = risk;
+      document.querySelectorAll('.risk-chip').forEach(btn => {
+        const active = btn.getAttribute('data-risk-filter') === risk;
+        if (active) {
+          btn.classList.add('ring-2', 'ring-offset-1', 'ring-slate-400');
+        } else {
+          btn.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-400');
+        }
+      });
+      filterZones();
+    }
+
+    function selectZone(zoneId) {
+      selectedZoneId = zoneId;
+      document.querySelectorAll('.forest-polygon').forEach(el => {
+        el.classList.remove('selected-zone');
+      });
+      const poly = document.getElementById(`poly-${zoneId}`);
+      if (poly) poly.classList.add('selected-zone');
+
+      filterZones();
+      renderZoneDetail(zoneId);
+    }
+
+    function renderZoneDetail(zoneId) {
+      const z = forestZones.find(item => item.id === zoneId) || forestZones[0];
+      const badgeStyle = z.risk === 'HIGH'
+        ? 'bg-rose-100 text-rose-700 border-rose-200'
+        : (z.risk === 'MODERATE' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-700 border-emerald-200');
+
+      const roleCta = currentRole === 'ranger'
+        ? `<button onclick="openModal('patrol', '${z.barangay} - ${z.zoneName}')" class="w-full py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold shadow-xs transition">
+             🥾 Dispatch Patrol to ${z.barangay}
+           </button>`
+        : `<button onclick="openModal('advisory', '${z.barangay} - ${z.zoneName}')" class="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[10px] font-bold shadow-xs transition">
+             📢 Issue Barangay Directive
+           </button>`;
+
+      document.getElementById('selectedZoneCard').innerHTML = `
+        <div class="flex items-start justify-between gap-1.5">
+          <div>
+            <span class="text-[8.5px] font-semibold text-slate-400 uppercase tracking-wider">${z.municipality}</span>
+            <h3 class="text-[11px] font-extrabold text-slate-800">${z.barangay}: ${z.zoneName}</h3>
+          </div>
+          <span class="text-[8.5px] font-extrabold px-1.5 py-0.5 rounded-full border shrink-0 ${badgeStyle}">${z.riskLabel}</span>
+        </div>
+
+        <p class="text-[9.5px] text-slate-600 mt-1 leading-snug">${z.summary}</p>
+
+        <div class="grid grid-cols-3 gap-1 my-1.5 bg-slate-50 p-1.5 rounded-lg border border-slate-100 text-center">
+          <div>
+            <span class="text-[8px] text-slate-400 block">Area</span>
+            <span class="text-[9.5px] font-bold text-slate-800">${z.hectares}</span>
+          </div>
+          <div>
+            <span class="text-[8px] text-slate-400 block">Canopy</span>
+            <span class="text-[9.5px] font-bold text-emerald-700">${z.canopyHealth}</span>
+          </div>
+          <div>
+            <span class="text-[8px] text-slate-400 block">Lat</span>
+            <span class="text-[8.5px] font-semibold text-slate-700">${z.coords.split(',')[0]}</span>
+          </div>
+        </div>
+
+        ${roleCta}
+      `;
+    }
+
+    function inspectAnomalyOnMap(zoneId) {
+      switchTab('map');
+      selectZone(zoneId);
+    }
+
+    function updateSatSlider(val) {
+      document.getElementById('satBeforeOverlay').style.width = `${val}%`;
+      document.getElementById('satSliderHandle').style.left = `${val}%`;
+    }
+
+    function setAlertFilter(filter) {
+      currentAlertFilter = filter;
+      document.querySelectorAll('.alert-chip').forEach(btn => {
+        const isSelected = btn.getAttribute('data-alert-filter') === filter;
+        btn.className = isSelected
+          ? 'alert-chip px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-800 text-white shrink-0'
+          : 'alert-chip px-2 py-0.5 rounded-full text-[9px] font-semibold bg-white border border-slate-200 text-slate-600 shrink-0';
+      });
+      renderAlerts();
+    }
+
+    function renderAlerts() {
+      const filtered = alertsData.filter(a => currentAlertFilter === 'ALL' || a.type === currentAlertFilter);
+      const container = document.getElementById('alertsListContainer');
+
+      container.innerHTML = filtered.map(alert => {
+        const isResolved = alert.status !== 'ACTIVE';
+        const severityBadge = alert.severity === 'CRITICAL'
+          ? 'bg-rose-600 text-white'
+          : (alert.severity === 'HIGH' ? 'bg-amber-500 text-white' : 'bg-slate-600 text-white');
+
+        const statusBadge = isResolved
+          ? `<span class="text-[8.5px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">✓ ${alert.status}</span>`
+          : `<span class="text-[8.5px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.2 rounded animate-pulse">● LIVE</span>`;
+
+        let actionBtnHtml = '';
+        if (isResolved) {
+          actionBtnHtml = `<button onclick="inspectAnomalyOnMap('${alert.zoneId}')" class="flex-1 py-1 rounded-lg bg-slate-100 text-slate-700 text-[9.5px] font-bold">View Zone on Map</button>`;
+        } else if (currentRole === 'ranger') {
+          actionBtnHtml = `
+            <button onclick="handleAlertAction('${alert.id}', 'SITE VERIFIED')" class="flex-1 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[9.5px] font-bold transition">
+              🥾 Verify on Site
+            </button>
+            <button onclick="inspectAnomalyOnMap('${alert.zoneId}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[9.5px] font-bold">
+              Map
+            </button>
+          `;
+        } else {
+          actionBtnHtml = `
+            <button onclick="handleAlertAction('${alert.id}', 'ESCALATED TO DENR-CAR')" class="flex-1 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[9.5px] font-bold transition">
+              🏛️ Escalate &amp; Dispatch
+            </button>
+            <button onclick="inspectAnomalyOnMap('${alert.zoneId}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[9.5px] font-bold">
+              Map
+            </button>
+          `;
+        }
+
+        return `
+          <div class="bg-white rounded-xl p-2 border ${isResolved ? 'border-slate-200 opacity-85' : 'border-rose-200/90'} shadow-xs space-y-1">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1">
+                <span class="text-[8px] font-extrabold px-1.5 py-0.2 rounded ${severityBadge}">${alert.typeLabel.toUpperCase()}</span>
+                <span class="text-[8.5px] text-slate-400 font-medium">${alert.id}</span>
+              </div>
+              ${statusBadge}
+            </div>
+
+            <div>
+              <h4 class="text-[10.5px] font-extrabold text-slate-800 leading-tight">${alert.title}</h4>
+              <p class="text-[9.5px] text-slate-600 font-medium mt-0.5">${alert.location}</p>
+            </div>
+
+            <div class="flex items-center justify-between text-[8.5px] text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded-md">
+              <span>📡 ${alert.source}</span>
+              <span>🕒 ${alert.time}</span>
+            </div>
+
+            <div class="flex items-center gap-1 pt-0.5">
+              ${actionBtnHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleAlertAction(alertId, newStatus) {
+      const target = alertsData.find(a => a.id === alertId);
+      if (target) {
+        target.status = newStatus;
+        renderAlerts();
+        renderDashboard();
+        triggerQuickToast(`${alertId} marked as ${newStatus}`);
+      }
+    }
+
+    function openModal(mode, preselectZone = null) {
+      const modal = document.getElementById('actionModal');
+      const title = document.getElementById('modalTitle');
+      const desc = document.getElementById('modalDesc');
+      const submitBtn = document.getElementById('modalSubmitBtn');
+
+      if (preselectZone) {
+        document.getElementById('modalZoneSelect').value = preselectZone;
+      }
+
+      if (mode === 'patrol') {
+        title.textContent = '🥾 Log Ranger Patrol & Verification';
+        desc.textContent = 'Record geotagged ground verification for DENR-CAR & CENRO Baguio.';
+        submitBtn.textContent = 'Submit Patrol Log';
+        submitBtn.className = 'flex-1 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-700 text-white hover:bg-emerald-800';
+      } else if (mode === 'advisory') {
+        title.textContent = '📢 Issue Barangay Forest Advisory';
+        desc.textContent = 'Alert Barangay Tanods and Purok leaders regarding restricted watershed entry.';
+        submitBtn.textContent = 'Broadcast Advisory';
+        submitBtn.className = 'flex-1 py-1.5 rounded-lg text-[10px] font-bold bg-amber-500 text-slate-950 hover:bg-amber-600';
+      } else {
+        title.textContent = '🏛️ Escalate Incident to DENR-CAR';
+        desc.textContent = 'Transmit formal Barangay incident endorsement to CENRO Baguio & CEPMO.';
+        submitBtn.textContent = 'Send Endorsement';
+        submitBtn.className = 'flex-1 py-1.5 rounded-lg text-[10px] font-bold bg-rose-600 text-white hover:bg-rose-700';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('actionModal').classList.add('hidden');
+      document.getElementById('modalNotes').value = '';
+    }
+
+    function submitModalAction() {
+      const zone = document.getElementById('modalZoneSelect').value;
+      closeModal();
+      triggerQuickToast(`Dispatched update for ${zone.split('-')[0].trim()}`);
+    }
+
+    let toastTimeout;
+    function triggerQuickToast(message) {
+      const toast = document.getElementById('appToast');
+      document.getElementById('appToastText').textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setRole('ranger');
+      renderDashboard();
+      selectZone('Z1');
+      renderAlerts();
+    });
+  </script>
+</body>
+</html>
